@@ -68,6 +68,10 @@
 	<true/>
 	<!-- The app uses only the encryption built into iOS (https), so Apple's export question is answered here
 	     and a new TestFlight build is not held at "Missing Compliance". -->
+	<!-- Lets "Save Image" appear in the share sheet. iOS asks the person once, and only when they tap it;
+	     the app can add an image to Photos but can never read the library. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Anchored Steps saves the share card you choose to your photo library.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
