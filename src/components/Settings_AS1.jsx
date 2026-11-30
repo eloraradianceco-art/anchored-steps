@@ -248,7 +248,14 @@ export default function Settings({ profile, userId, supabase, entries, wk, ALL_W
             </FoldRow>
             <FoldRow C={G} id="set-support" emoji="🛟" title="Reviews & Support" sub="Leave a review or email us">
               <div style={{ padding: '0 4px' }}>
-            <Row icon="⭐" label="Ratings & Reviews">
+            {/* App Store rating (2026-11-30): only inside the phone app, which sets APP.appStoreReviewUrl. The app's own
+                Ratings & Reviews below feed the website and never reach the App Store. */}
+            {APP?.appStoreReviewUrl && (
+              <Row icon="⭐" label="Rate on the App Store">
+                <a href={APP.appStoreReviewUrl} target="_blank" rel="noopener noreferrer" data-rate-app-store style={{ background:G.goldF, border:`1px solid ${G.goldB}`, color:G.gold, padding:'6px 16px', borderRadius:10, fontSize:12, fontFamily:"'Cinzel',Georgia,serif", textDecoration:'none', display:'inline-block', letterSpacing:'0.06em' }}>Rate</a>
+              </Row>
+            )}
+            <Row icon="💬" label="Ratings & Reviews">
               <button onClick={() => setShowReviews(true)} style={{ background: G.goldF, border: `1px solid ${G.goldB}`, color: G.gold, padding: '6px 16px', borderRadius: 10, fontSize: 12, fontFamily: "'Cinzel',Georgia,serif", cursor: 'pointer', letterSpacing: '0.06em' }}>Open</button>
             </Row>
             <Row icon="🛟" label="Email Support" border={false}>
