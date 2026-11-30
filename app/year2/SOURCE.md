@@ -2,6 +2,6 @@
 
 Do not edit these files here. Change Year 2 in its own repository (anchored-steps-year2), then run `npm run pull-year2` in app/.
 
-- Commit: 3add534e4031c9603b6dc9f21a4fe03664bed262
-- Committed: 2026-11-27T22:12:32-06:00
-- Subject: Share cards centred throughout, minimum text size raised; section copy buttons removed (the share sheet has Copy Text)
+- Commit: ca979dc62ae4e9586c46d2945ca40be6863d1e7e
+- Committed: 2026-11-30T15:22:18-06:00
+- Subject: Settings: 'Rate on the App Store' row inside the phone app

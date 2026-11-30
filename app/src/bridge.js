@@ -12,6 +12,7 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { installNativeReminders } from './reminders.js'
+import { APP_STORE_REVIEW_URL } from './review.js'
 
 // `__ER_TEST_SHELL__` is set only by the browser checks in app/tests, which run the built app without a phone.
 export const isNative = Capacitor.isNativePlatform()
@@ -59,6 +60,8 @@ if (inShell) {
     open: (app) => { if (PAGES[app]) window.location.href = PAGES[app] },
     share,
     shareFile,
+    // Each year's Settings shows "Rate on the App Store" when this is set (app only).
+    appStoreReviewUrl: APP_STORE_REVIEW_URL,
     statusBar: (lightTheme) => { if (isNative) StatusBar.setStyle({ style: lightTheme ? Style.Light : Style.Dark }).catch(() => {}) },
     // Read-aloud uses the phone's own speech engine: on iPhone AppDelegate sets audio to "playback", so it is heard
     // with the Silent switch on.

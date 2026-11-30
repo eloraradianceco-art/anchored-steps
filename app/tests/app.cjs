@@ -24,11 +24,11 @@ const journal = (week) => [
 ]
 
 // One fake world per page: which years the account owns, whether a website purchase is waiting, what the store sells.
-async function open(browser, { owned = [], signedIn = true, store = null, webPurchase = [], viewport = { width: 390, height: 844 }, start = '/index.html' } = {}) {
+async function open(browser, { owned = [], signedIn = true, store = null, webPurchase = [], viewport = { width: 390, height: 844 }, start = '/index.html', review = false } = {}) {
   const world = { owned: new Set(owned), apple: new Set(), syncs: 0, claims: 0 }
   const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage(); const errs = []
   page.on('pageerror', (e) => errs.push(e.message))
-  await page.addInitScript(([k, t, on, st]) => {
+  await page.addInitScript(([k, t, on, st, rv]) => {
     window.__ER_TEST_SHELL__ = true
     if (on && !sessionStorage.getItem('seeded')) { localStorage.setItem('CapacitorStorage.' + k, JSON.stringify(t)); localStorage.setItem('onboarding_complete', 'true'); localStorage.setItem('y2_onboarding_complete', 'true'); sessionStorage.setItem('seeded', '1') }
     if (st) {
@@ -39,7 +39,13 @@ async function open(browser, { owned = [], signedIn = true, store = null, webPur
         restore: async () => { const r = await fetch('https://test.store/restore'); return r.json() },
       }
     }
-  }, [`sb-${REF}-auth-token`, token, signedIn, store])
+    if (rv) {   // stand-in for Apple's rating prompt; remembers "asked" across page loads like the phone does
+      window.__AS_TEST_REVIEW__ = {
+        store: { get: async ({ key }) => ({ value: localStorage.getItem('t_' + key) }), set: async ({ key, value }) => { localStorage.setItem('t_' + key, value) } },
+        request: async () => { localStorage.setItem('t_asked', String(+(localStorage.getItem('t_asked') || 0) + 1)) },
+      }
+    }
+  }, [`sb-${REF}-auth-token`, token, signedIn, store, review])
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '' }))
   await page.route('https://eloraradiance.com/**', (r) => r.fulfill({ json: { total_cents: 0, through: '', cadence: 'quarterly', recipients: [] }, headers: { 'access-control-allow-origin': '*' } }))
   await page.route('https://test.store/**', (r) => {
@@ -233,6 +239,24 @@ server.listen(PORT, async () => {
     await v.page.getByRole('button', { name: 'Sign Out' }).click(); await v.page.waitForTimeout(1200)
     check('sign out: back to the signed-out front page', /Start Week 1 Free/.test(await v.text()))
     check('account flow: no page errors', v.errs.length === 0, v.errs.join(' | '))
+    await v.ctx.close()
+
+    // 11. App Store rating (1.0.1)
+    v = await open(browser, { owned: ['as1'], review: true }); await v.page.waitForTimeout(2600)
+    const asked = () => v.page.evaluate(() => +(localStorage.getItem('t_asked') || 0))
+    check('rating: asked on the front page after a finished week', (await asked()) === 1, String(await asked()))
+    await v.page.reload(); await v.page.waitForTimeout(2600)
+    check('rating: asked only once', (await asked()) === 1, String(await asked()))
+    await v.page.getByRole('button', { name: 'Account' }).click(); await v.page.waitForTimeout(700)
+    const rate = v.page.locator('[data-rate-app-store]')
+    check('rating: Account has "Rate Anchored Steps on the App Store" to Apple\'s Write a Review page', (await rate.count()) === 1 && /apps\.apple\.com\/app\/id6839394553\?action=write-review/.test(await rate.getAttribute('href')))
+    check('rating: no page errors', v.errs.length === 0, v.errs.join(' | '))
+    await v.ctx.close()
+    v = await open(browser, { owned: [], review: true }); await v.page.waitForTimeout(2600)
+    check('rating: not asked before a week is finished', (await v.page.evaluate(() => +(localStorage.getItem('t_asked') || 0))) === 0)
+    await v.ctx.close()
+    v = await open(browser, { owned: ['as1'], start: '/year1/index.html' }); await v.page.waitForTimeout(1500)
+    check('rating: the years can show "Rate on the App Store" (app link is set)', /action=write-review/.test(await v.page.evaluate(() => window.ERApp && window.ERApp.appStoreReviewUrl || '')))
     await v.ctx.close()
   } catch (e) { check('test ran', false, e.message.split('\n')[0]) }
   await browser.close(); server.close()

@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client'
 import { createClient } from '@supabase/supabase-js'
 import { inShell, authStorage } from './bridge.js'
 import { PURCHASES_ON, storeSignIn, storeSignOut, storeProducts, storeBuy, storeRestore } from './store.js'
+import { APP_STORE_REVIEW_URL, finishedAWeek, askForRatingOnce } from './review.js'
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../year2/src/supabaseConfig.js'
 import { AuthCard, GivingLine } from '../../src/components/EntryScreens.jsx'
 import ReminderSettings from '../../src/components/ReminderSettings.jsx'
@@ -175,6 +176,13 @@ function Home({ session, onSignOut, startOffers = false }) {
     return () => { on = false }
   }, [uid]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Apple's rating prompt, once, when the reader is back on the front page after finishing a week (review.js).
+  useEffect(() => {
+    if (!years || view !== 'home' || !finishedAWeek(years)) return
+    const t = setTimeout(() => { askForRatingOnce() }, 1500)
+    return () => clearTimeout(t)
+  }, [years, view])
+
   // After Apple takes a purchase (or a restore), the server reads it from Apple and unlocks the account; check a few
   // times while that lands.
   const confirm = async (want) => {
@@ -338,6 +346,7 @@ function Account({ session, onBack, onSignOut, onRestore, busy, note }) {
           {note && <Note tone={note.tone}>{note.text}</Note>}
         </div>
       )}
+      <a href={APP_STORE_REVIEW_URL} target="_blank" rel="noopener noreferrer" data-rate-app-store style={{ ...ghostBtn, display: 'block', textAlign: 'center', textDecoration: 'none', margin: '0 0 22px' }}>⭐ Rate Anchored Steps on the App Store</a>
       <AccountPrivacy supabase={supabase} theme={theme} />
       <button type="button" disabled={leaving} onClick={async () => { setLeaving(true); await onSignOut() }} style={{ ...ghostBtn, marginTop: 8, color: C.muted, borderColor: theme.border }}>{leaving ? 'Signing out…' : 'Sign Out'}</button>
       <p style={{ textAlign: 'center', fontSize: 13.5, color: C.muted, margin: '18px 0 0' }}>Anchored Steps · Elora Radiance Co.</p>
